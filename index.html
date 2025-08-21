@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Password Generator</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/zxcvbn/4.4.2/zxcvbn.js"></script>
+  <style id="app-style">
+    :root {
+      --primary-color: #4f46e5;
+      --primary-color-hover: #4338ca;
+      --error-color: #ef4444;
+      --warning-color: #f59e0b;
+      --success-color: #10b981;
+      --card-bg-light: rgba(255, 255, 255, 0.7);
+      --card-bg-dark: rgba(30, 41, 59, 0.7);
+      --text-light: #1e293b;
+      --text-dark: #f8fafc;
+      --border-light: rgba(148, 163, 184, 0.2);
+      --border-dark: rgba(148, 163, 184, 0.1);
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      transition: background-color 0.5s ease;
+    }
+    
+    .theme-light {
+      background-color: #f0f4f8;
+      color: var(--text-light);
+    }
+    
+    .theme-dark {
+      background-color: #0f172a;
+      color: var(--text-dark);
+    }
+    
+    .card {
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 16px;
+      transition: all 0.3s ease;
+    }
+    
+    .theme-light .card {
+      background-color: var(--card-bg-light);
+      border: 1px solid var(--border-light);
+      box-shadow: 0 8px 32px rgba(31, 38, 135, 0.1);
+    }
+    
+    .theme-dark .card {
+      background-color: var(--card-bg-dark);
+      border: 1px solid var(--border-dark);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+    
+    .slider {
+      -webkit-appearance: none;
+      height: 8px;
+      border-radius: 4px;
+      outline: none;
+    }
+    
+    .theme-light .slider {
+      background: #cbd5e1;
+    }
+    
+    .theme-dark .slider {
+      background: #334155;
+    }
+    
+    .slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--primary-color);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+    }
+    
+    .slider::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 10px rgba(79, 70, 229, 0.4);
+    }
+    
+    .btn {
+      transition: all 0.3s ease;
+    }
+    
+    .btn-primary {
+      background-color: var(--primary-color);
+      box-shadow: 0 0 15px rgba(79, 70, 229, 0.5);
+    }
+    
+    .btn-primary:hover {
+      background-color: var(--primary-color-hover);
+      box-shadow: 0 0 20px rgba(79, 70, 229, 0.7);
+      transform: translateY(-2px);
+    }
+    
+    .btn-secondary {
+      background-color: transparent;
+      border: 1px solid currentColor;
+    }
+    
+    .theme-light .btn-secondary {
+      color: var(--primary-color);
+    }
+    
+    .theme-dark .btn-secondary {
+      color: #818cf8;
+    }
+    
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+    }
+    
+    @keyframes bounce {
+      0%, 100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(-8px);
+      }
+    }
+    
+    .bounce {
+      animation: bounce 0.5s;
+    }
+    
+    .theme-toggle {
+      cursor: pointer;
+    }
+    
+    .segmented-control {
+      display: flex;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    
+    .theme-light .segmented-control {
+      background-color: #e2e8f0;
+    }
+    
+    .theme-dark .segmented-control {
+      background-color: #1e293b;
+    }
+    
+    .segment {
+      flex: 1;
+      padding: 8px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .segment.active {
+      background-color: var(--primary-color);
+      color: white;
+    }
+    
+    .checkbox-container {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    
+    .custom-checkbox {
+      position: relative;
+      width: 42px;
+      height: 24px;
+      border-radius: 12px;
+      margin-right: 10px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .theme-light .custom-checkbox {
+      background-color: #e2e8f0;
+    }
+    
+    .theme-dark .custom-checkbox {
+      background-color: #334155;
+    }
+    
+    .custom-checkbox.checked {
+      background-color: var(--primary-color);
+    }
+    
+    .custom-checkbox::after {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      top: 3px;
+      left: 3px;
+      transition: all 0.3s ease;
+    }
+    
+    .theme-light .custom-checkbox::after {
+      background-color: white;
+    }
+    
+    .theme-dark .custom-checkbox::after {
+      background-color: #94a3b8;
+    }
+    
+    .custom-checkbox.checked::after {
+      transform: translateX(18px);
+      background-color: white;
+    }
+    
+    .strength-meter {
+      height: 8px;
+      border-radius: 4px;
+      margin: 16px 0;
+      transition: all 0.3s ease;
+    }
+    
+    .strength-weak {
+      background-color: var(--error-color);
+      width: 33%;
+    }
+    
+    .strength-medium {
+      background-color: var(--warning-color);
+      width: 66%;
+    }
+    
+    .strength-strong {
+      background-color: var(--success-color);
+      width: 100%;
+    }
+    
+    .tooltip {
+      position: relative;
+    }
+    
+    .tooltip .tooltip-text {
+      visibility: hidden;
+      width: 80px;
+      background-color: rgba(0, 0, 0, 0.8);
+      color: white;
+      text-align: center;
+      padding: 5px;
+      border-radius: 6px;
+      position: absolute;
+      z-index: 1;
+      bottom: 125%;
+      left: 50%;
+      transform: translateX(-50%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    
+    .tooltip.show .tooltip-text {
+      visibility: visible;
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="theme-light min-h-screen flex flex-col items-center justify-center py-10 px-4">
+  <div class="w-full max-w-lg">
+    <div class="flex justify-end mb-6">
+      <div class="theme-toggle p-2 rounded-full">
+        <i id="theme-icon" class="fas fa-moon text-xl"></i>
+      </div>
+    </div>
+    
+    <div class="card p-8 w-full">
+      <h1 class="text-2xl font-bold text-center mb-6">Password Generator</h1>
+      
+      <!-- Password Options Section -->
+      <div class="mb-6">
+        <label class="block text-sm font-medium mb-2">Password Strength</label>
+        <div class="segmented-control mb-6">
+          <div class="segment" data-strength="weak">Weak</div>
+          <div class="segment active" data-strength="strong">Strong</div>
+        </div>
+        
+        <div class="mb-6">
+          <div class="flex justify-between mb-2">
+            <label class="block text-sm font-medium">Password Length</label>
+            <span id="length-value" class="text-sm font-medium">16</span>
+          </div>
+          <input type="range" min="4" max="32" value="16" class="slider w-full" id="length-slider">
+        </div>
+        
+        <div class="space-y-2">
+          <div class="checkbox-container">
+            <div class="custom-checkbox checked" id="numbers-check"></div>
+            <label class="text-sm">Include Numbers</label>
+          </div>
+          <div class="checkbox-container">
+            <div class="custom-checkbox checked" id="symbols-check"></div>
+            <label class="text-sm">Include Symbols</label>
+          </div>
+          <div class="checkbox-container">
+            <div class="custom-checkbox checked" id="uppercase-check"></div>
+            <label class="text-sm">Include Uppercase Letters</label>
+          </div>
+          <div class="checkbox-container">
+            <div class="custom-checkbox checked" id="lowercase-check"></div>
+            <label class="text-sm">Include Lowercase Letters</label>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Strength Meter -->
+      <div>
+        <label class="block text-sm font-medium mb-2">Password Strength</label>
+        <div class="strength-meter strength-strong"></div>
+      </div>
+      
+      <!-- Generate Button -->
+      <button id="generate-btn" class="btn btn-primary w-full rounded-lg py-3 text-white font-medium mt-6">
+        Generate Password
+      </button>
+      
+      <!-- Password Display Section -->
+      <div class="mt-6">
+        <label class="block text-sm font-medium mb-2">Your Password</label>
+        <div class="relative">
+          <input type="text" id="password-output" class="w-full p-3 rounded-lg bg-opacity-50 border theme-light:bg-white theme-dark:bg-slate-800" readonly>
+          <button id="copy-btn" class="tooltip absolute right-2 top-1/2 transform -translate-y-1/2 p-2">
+            <i class="far fa-copy"></i>
+            <span class="tooltip-text">Copy</span>
+          </button>
+        </div>
+      </div>
+      
+      <!-- Additional Buttons -->
+      <div class="flex gap-4 mt-4">
+        <button id="regenerate-btn" class="btn btn-secondary flex-1 rounded-lg py-2 text-sm">
+          Regenerate
+        </button>
+        <button id="save-btn" class="btn btn-secondary flex-1 rounded-lg py-2 text-sm">
+          Save Password
+        </button>
+      </div>
+    </div>
+    
+    <!-- Privacy Disclaimer -->
+    <div class="text-center mt-6 text-sm opacity-75 px-4">
+      🔒 This password generator is 100% safe and does not store or share any data. We do not collect any user information. Everything is generated locally in your browser.
+    </div>
+  </div>
+
+  <script id="app-script">
+    document.addEventListener('DOMContentLoaded', function() {
+      // DOM Elements
+      const themeToggle = document.querySelector('.theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      const body = document.body;
+      const lengthSlider = document.getElementById('length-slider');
+      const lengthValue = document.getElementById('length-value');
+      const generateBtn = document.getElementById('generate-btn');
+      const regenerateBtn = document.getElementById('regenerate-btn');
+      const saveBtn = document.getElementById('save-btn');
+      const passwordOutput = document.getElementById('password-output');
+      const copyBtn = document.getElementById('copy-btn');
+      const strengthSegments = document.querySelectorAll('.segment');
+      const strengthMeter = document.querySelector('.strength-meter');
+      const numbersCheck = document.getElementById('numbers-check');
+      const symbolsCheck = document.getElementById('symbols-check');
+      const uppercaseCheck = document.getElementById('uppercase-check');
+      const lowercaseCheck = document.getElementById('lowercase-check');
+      
+      // Load preferences from localStorage
+      // loadPreferences();
+      
+      // Theme Toggle
+      themeToggle.addEventListener('click', function() {
+        body.classList.toggle('theme-light');
+        body.classList.toggle('theme-dark');
+        
+        if (body.classList.contains('theme-dark')) {
+          themeIcon.className = 'fas fa-sun text-xl';
+          localStorage.setItem('theme', 'dark');
+        } else {
+          themeIcon.className = 'fas fa-moon text-xl';
+          localStorage.setItem('theme', 'light');
+        }
+      });
+      
+      // Length Slider
+      lengthSlider.addEventListener('input', function() {
+        lengthValue.textContent = this.value;
+        updateStrengthMeter();
+        localStorage.setItem('passwordLength', this.value);
+      });
+      
+      // Strength Selector
+      strengthSegments.forEach(segment => {
+        segment.addEventListener('click', function() {
+          strengthSegments.forEach(s => s.classList.remove('active'));
+          this.classList.add('active');
+          updateStrengthMeter();
+          localStorage.setItem('passwordStrength', this.dataset.strength);
+        });
+      });
+      
+      // Checkbox Toggles
+      const checkboxes = [numbersCheck, symbolsCheck, uppercaseCheck, lowercaseCheck];
+      const checkboxKeys = ['includeNumbers', 'includeSymbols', 'includeUppercase', 'includeLowercase'];
+      
+      checkboxes.forEach((checkbox, index) => {
+        checkbox.addEventListener('click', function() {
+          this.classList.toggle('checked');
+          updateStrengthMeter();
+          localStorage.setItem(checkboxKeys[index], this.classList.contains('checked'));
+        });
+      });
+      
+      // Generate Password
+      generateBtn.addEventListener('click', function() {
+        this.classList.add('bounce');
+        setTimeout(() => {
+          this.classList.remove('bounce');
+        }, 500);
+        
+        generatePassword();
+      });
+      
+      // Regenerate Password
+      regenerateBtn.addEventListener('click', function() {
+        this.classList.add('bounce');
+        setTimeout(() => {
+          this.classList.remove('bounce');
+        }, 500);
+        
+        generatePassword();
+      });
+      
+      // Save Password
+      saveBtn.addEventListener('click', function() {
+        if (!passwordOutput.value) return;
+        
+        const password = passwordOutput.value;
+        const blob = new Blob([password], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'password.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+      
+      // Copy to Clipboard
+      copyBtn.addEventListener('click', function() {
+        if (!passwordOutput.value) return;
+        
+        navigator.clipboard.writeText(passwordOutput.value)
+          .then(() => {
+            copyBtn.classList.add('show');
+            copyBtn.querySelector('.tooltip-text').textContent = 'Copied!';
+            setTimeout(() => {
+              copyBtn.classList.remove('show');
+            }, 2000);
+          })
+          .catch(err => {
+            console.error('Failed to copy:', err);
+          });
+      });
+      
+      // Generate a password initially
+      generatePassword();
+      
+      // Functions
+      function generatePassword() {
+        const length = parseInt(lengthSlider.value);
+        const useNumbers = numbersCheck.classList.contains('checked');
+        const useSymbols = symbolsCheck.classList.contains('checked');
+        const useUppercase = uppercaseCheck.classList.contains('checked');
+        const useLowercase = lowercaseCheck.classList.contains('checked');
+        
+        // Make sure at least one option is selected
+        if (!useNumbers && !useSymbols && !useUppercase && !useLowercase) {
+          passwordOutput.value = 'Select at least one option';
+          return;
+        }
+        
+        // Character sets
+        const numbers = '0123456789';
+        const symbols = '!@#$%^&*()_+~`|}{[]:;?><,./-=';
+        const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const lowercase = 'abcdefghijklmnopqrstuvwxyz';
+        
+        // Build character set
+        let chars = '';
+        if (useNumbers) chars += numbers;
+        if (useSymbols) chars += symbols;
+        if (useUppercase) chars += uppercase;
+        if (useLowercase) chars += lowercase;
+        
+        // Generate password
+        let password = '';
+        
+        // Ensure at least one character from each selected set
+        if (useNumbers) password += getRandomChar(numbers);
+        if (useSymbols) password += getRandomChar(symbols);
+        if (useUppercase) password += getRandomChar(uppercase);
+        if (useLowercase) password += getRandomChar(lowercase);
+        
+        // Fill the rest randomly
+        while (password.length < length) {
+          password += getRandomChar(chars);
+        }
+        
+        // Shuffle the password
+        password = shuffleString(password);
+        
+        // Truncate to the desired length
+        password = password.substring(0, length);
+        
+        passwordOutput.value = password;
+        updateStrengthMeter(password);
+      }
+      
+      function getRandomChar(chars) {
+        const array = new Uint32Array(1);
+        window.crypto.getRandomValues(array);
+        const index = array[0] % chars.length;
+        return chars[index];
+      }
+      
+      function shuffleString(str) {
+        const array = str.split('');
+        for (let i = array.length - 1; i > 0; i--) {
+          const array2 = new Uint32Array(1);
+          window.crypto.getRandomValues(array2);
+          const j = array2[0] % (i + 1);
+          [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array.join('');
+      }
+      
+      function updateStrengthMeter(password = '') {
+        // If no password is provided, we're just updating based on settings
+        if (!password) {
+          const length = parseInt(lengthSlider.value);
+          const optionsCount = [
+            numbersCheck.classList.contains('checked'),
+            symbolsCheck.classList.contains('checked'),
+            uppercaseCheck.classList.contains('checked'),
+            lowercaseCheck.classList.contains('checked')
+          ].filter(Boolean).length;
+          
+          // Basic strength calculation
+          let strength = 'weak';
+          
+          if (length >= 12 && optionsCount >= 3) {
+            strength = 'strong';
+          } else if (length >= 8 && optionsCount >= 2) {
+            strength = 'medium';
+          }
+          
+          // Override with manual selection if needed
+          const manualSelection = document.querySelector('.segment.active').dataset.strength;
+          if (manualSelection === 'weak') {
+            strength = 'weak';
+          }
+          
+          updateStrengthMeterUI(strength);
+          return;
+        }
+        
+        // Otherwise, evaluate the actual password
+        const result = zxcvbn(password);
+        let strength;
+        
+        if (result.score <= 1) {
+          strength = 'weak';
+        } else if (result.score <= 3) {
+          strength = 'medium';
+        } else {
+          strength = 'strong';
+        }
+        
+        updateStrengthMeterUI(strength);
+      }
+      
+      function updateStrengthMeterUI(strength) {
+        strengthMeter.className = 'strength-meter';
+        
+        if (strength === 'weak') {
+          strengthMeter.classList.add('strength-weak');
+        } else if (strength === 'medium') {
+          strengthMeter.classList.add('strength-medium');
+        } else {
+          strengthMeter.classList.add('strength-strong');
+        }
+      }
+      
+      function loadPreferences() {
+        // Theme
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark') {
+          body.classList.remove('theme-light');
+          body.classList.add('theme-dark');
+          themeIcon.className = 'fas fa-sun text-xl';
+        }
+        
+        // Password Length
+        const savedLength = localStorage.getItem('passwordLength');
+        if (savedLength) {
+          lengthSlider.value = savedLength;
+          lengthValue.textContent = savedLength;
+        }
+        
+        // Password Strength
+        const savedStrength = localStorage.getItem('passwordStrength');
+        if (savedStrength) {
+          strengthSegments.forEach(segment => {
+            segment.classList.remove('active');
+            if (segment.dataset.strength === savedStrength) {
+              segment.classList.add('active');
+            }
+          });
+        }
+        
+        // Checkboxes
+        checkboxes.forEach((checkbox, index) => {
+          const isChecked = localStorage.getItem(checkboxKeys[index]);
+          if (isChecked === 'false') {
+            checkbox.classList.remove('checked');
+          }
+        });
+      }
+      
+      // Call loadPreferences after its definition
+      loadPreferences();
+    });
+  </script>
+</body>
+</html>
